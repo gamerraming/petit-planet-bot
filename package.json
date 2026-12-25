@@ -6,8 +6,11 @@
     "node": ">=20.x"
   },
   "scripts": {
+    "dev": "node --env-file=.env scripts/dev.js",
+    "dev:auto": "node --env-file=.env scripts/dev.js --auto",
     "register": "node --env-file=.env scripts/register.js",
-    "test:scraper": "node scripts/test-scraper.js"
+    "test:scraper": "node scripts/test-scraper.js",
+    "test:local": "node --env-file=.env scripts/test-local.js"
   },
   "dependencies": {
     "@upstash/redis": "^1.34.3",
