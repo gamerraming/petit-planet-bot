@@ -1,0 +1,17 @@
+{
+  "name": "petit-planet-discord-bot",
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20.x"
+  },
+  "scripts": {
+    "register": "node --env-file=.env scripts/register.js",
+    "test:scraper": "node scripts/test-scraper.js"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.34.3",
+    "cheerio": "^1.0.0",
+    "discord-interactions": "^4.0.1"
+  }
+}
