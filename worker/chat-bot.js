@@ -7,6 +7,7 @@ import {
   DEFAULT_GEMINI_MODEL,
   generateHumorousReply,
   hasExplicitBotMention,
+  pickDiscordEmoji,
   stripBotMention
 } from '../lib/ai.js';
 import { checkAndConsumeAiQuota } from '../lib/storage.js';
@@ -68,7 +69,29 @@ export function createChatBotClient(options = {}) {
     partials: [Partials.Channel]
   });
 
-  client.once(Events.ClientReady, (readyClient) => {
+  let appEmojis = [];
+
+  const refreshAppEmojis = async (readyClient) => {
+    try {
+      const fetched = await readyClient.application?.emojis?.fetch();
+      if (!fetched) return;
+      appEmojis = [...fetched.values()]
+        .filter((e) => e?.id && e?.name)
+        .map((e) => ({ id: e.id, name: e.name, animated: Boolean(e.animated) }));
+    } catch (err) {
+      console.warn('⚠️  Không thể tải Application Emojis từ Discord:', err.message);
+    }
+  };
+
+  client.once(Events.ClientReady, async (readyClient) => {
+    await refreshAppEmojis(readyClient);
+
+    // Tự động làm mới danh sách emoji mỗi 30 phút để nhận thêm emoji mới up lên Developer Portal
+    const emojiRefreshTimer = setInterval(() => {
+      refreshAppEmojis(readyClient);
+    }, 30 * 60 * 1000);
+    emojiRefreshTimer.unref();
+
     console.log(`🤖 Petit Planet AI Chat Worker đã online: ${readyClient.user.tag}`);
     console.log(
       `   - Model: ${process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL} (fallback: ${process.env.GEMINI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL})`
@@ -77,6 +100,9 @@ export function createChatBotClient(options = {}) {
       `   - Kênh cho phép: ${allowedChannels ? [...allowedChannels].join(', ') : 'Tất cả kênh bot truy cập được'}`
     );
     console.log(`   - Giới hạn: cooldown ${cooldownSec}s/user, tối đa ${dailyLimit} lượt/ngày`);
+    console.log(
+      `   - Application Emojis (${appEmojis.length}): ${appEmojis.length ? appEmojis.map((e) => `:${e.name}:`).join(', ') : 'chưa có'}`
+    );
   });
 
   client.on(Events.MessageCreate, async (message) => {
@@ -106,7 +132,7 @@ export function createChatBotClient(options = {}) {
       // Nếu chỉ tag bot mà không kèm nội dung -> trả lời vui ngay, không tốn quota Gemini
       if (!cleanedText) {
         await message.reply({
-          content: buildEmptyMentionReply(),
+          content: buildEmptyMentionReply(Math.random, appEmojis),
           allowedMentions: { parse: [], repliedUser: true }
         });
         return;
@@ -120,8 +146,8 @@ export function createChatBotClient(options = {}) {
       if (!quota.allowed) {
         const notice =
           quota.reason === 'cooldown'
-            ? `Đừng dí em nữa, chờ ${quota.retryAfterSec}s coi! 🥺💢`
-            : 'Hết pin rồi, mai tao quậy tiếp! 😴🎃';
+            ? `Đừng dí em nữa, chờ ${quota.retryAfterSec}s coi! ${pickDiscordEmoji(appEmojis, 'speaki_cry', '🥺💢')}`
+            : `Hết pin rồi, mai tao quậy tiếp! ${pickDiscordEmoji(appEmojis, 'speaki_speechless', '😴🎃')}`;
 
         await message.reply({
           content: notice,
@@ -140,6 +166,7 @@ export function createChatBotClient(options = {}) {
       const { text } = await generateHumorousReply({
         message: cleanedText,
         authorName,
+        appEmojis,
         replyContext: replyContext
           ? { authorName: replyContext.authorName, content: replyContext.content }
           : null
@@ -152,10 +179,10 @@ export function createChatBotClient(options = {}) {
     } catch (err) {
       console.error('[chat-bot] Lỗi xử lý tin nhắn:', err);
 
-      let fallbackReply = 'Lag ngang rồi, tag lại coi bực ghê! 🎃💢';
+      let fallbackReply = `Lag ngang rồi, tag lại coi bực ghê! ${pickDiscordEmoji(appEmojis, 'speaki_speechless', '🎃💢')}`;
 
       if (err?.code === 'RATE_LIMITED') {
-        fallbackReply = 'Đừng ấn Speaki đông quá, chờ xíu coi! 🥺💢';
+        fallbackReply = `Đừng ấn Speaki đông quá, chờ xíu coi! ${pickDiscordEmoji(appEmojis, 'speaki_catched', '🥺💢')}`;
       } else if (err?.code === 'MISSING_API_KEY') {
         fallbackReply = 'Quên gắn `GEMINI_API_KEY` rồi kìa! 🔋💢';
       }

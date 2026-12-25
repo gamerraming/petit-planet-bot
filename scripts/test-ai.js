@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {
+  applyAppEmojis,
   buildEmptyMentionReply,
   enforceShortReply,
   generateHumorousReply,
@@ -32,6 +33,21 @@ assert.ok(cleanInput.includes('chào'));
 const cleanOutput = enforceShortReply('"Chào @here <@&12345>\nDòng hai nè!"');
 assert.equal(cleanOutput, 'Chào @\u200bhere [role] Dòng hai nè!');
 assert.ok(buildEmptyMentionReply(() => 0).length > 5);
+
+// 2b. Kiểm tra map Application Emojis (tĩnh + động + không bọc trùng)
+const mockEmojis = [
+  { id: '111', name: 'speaki_cry', animated: false },
+  { id: '222', name: 'speaki_cuayo', animated: true }
+];
+assert.equal(
+  applyAppEmojis('Huhu :speaki_cry: thích quá :SPEAKI_CUAYO: :unknown:', mockEmojis),
+  'Huhu <:speaki_cry:111> thích quá <a:speaki_cuayo:222> :unknown:'
+);
+assert.equal(
+  applyAppEmojis('Đã có sẵn <:speaki_cry:111> và <a:speaki_cuayo:222>', mockEmojis),
+  'Đã có sẵn <:speaki_cry:111> và <a:speaki_cuayo:222>'
+);
+assert.ok(buildEmptyMentionReply(() => 0, mockEmojis).includes('<:speaki_cry:111>'));
 
 // 3. Kiểm tra gọi Gemini với mock fetch + fallback khi model chính trả 429
 const calledModels = [];
@@ -122,18 +138,40 @@ await testClient.destroy();
 
 console.log('✅ Tất cả bài test AI, Quota & Chat Worker đều pass!');
 
-// 5. Nếu có GEMINI_API_KEY và truyền --live, gọi thử Gemini thật
+// 6. Nếu có GEMINI_API_KEY và truyền --live, gọi thử Gemini thật (kèm Application Emojis nếu có)
 if (process.argv.includes('--live')) {
   if (!process.env.GEMINI_API_KEY) {
     console.error('❌ Thiếu GEMINI_API_KEY để chạy --live');
     process.exit(1);
   }
+
+  let liveEmojis = [];
+  if (process.env.DISCORD_APP_ID && process.env.DISCORD_BOT_TOKEN) {
+    try {
+      const res = await fetch(
+        `https://discord.com/api/v10/applications/${process.env.DISCORD_APP_ID}/emojis`,
+        { headers: { Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}` } }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        liveEmojis = (data.items || []).map((e) => ({
+          id: e.id,
+          name: e.name,
+          animated: Boolean(e.animated)
+        }));
+      }
+    } catch {
+      // Bỏ qua nếu không tải được emoji khi test
+    }
+  }
+
   const sampleText =
     process.argv.slice(process.argv.indexOf('--live') + 1).join(' ').trim() ||
     'Hôm nay làm việc cả ngày mệt quá mà tối vẫn muốn cày game tới sáng';
   const live = await generateHumorousReply({
     message: sampleText,
-    authorName: 'Tester'
+    authorName: 'Tester',
+    appEmojis: liveEmojis
   });
-  console.log(`🤖 [${live.model}] ${live.text}`);
+  console.log(`🤖 [${live.model}] (emojis=${liveEmojis.length}) ${live.text}`);
 }
