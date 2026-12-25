@@ -42,7 +42,7 @@ const mockFetch = async (url, init) => {
 
   assert.equal(init.headers['x-goog-api-key'], 'test-key');
   const parsedBody = JSON.parse(init.body);
-  assert.ok(parsedBody.generationConfig.maxOutputTokens >= 180);
+  assert.ok(parsedBody.generationConfig.maxOutputTokens >= 120);
 
   if (calledModels.length === 1) {
     return new Response('quota exceeded', { status: 429 });

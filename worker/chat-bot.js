@@ -120,8 +120,8 @@ export function createChatBotClient(options = {}) {
       if (!quota.allowed) {
         const notice =
           quota.reason === 'cooldown'
-            ? `Từ từ thôi ba ơi, dí tui quá tui thở hông kịp á, chờ ${quota.retryAfterSec}s rồi gọi tiếp nha! 🥺💢`
-            : 'Hôm nay tui sập nguồn rồi hông nói nổi nữa đâu (hết lượt AI miễn phí), mai kiếm tui sau nha~ 😴✨';
+            ? `Đừng dí em nữa, chờ ${quota.retryAfterSec}s coi! 🥺💢`
+            : 'Hết pin rồi, mai tao quậy tiếp! 😴🎃';
 
         await message.reply({
           content: notice,
@@ -152,14 +152,12 @@ export function createChatBotClient(options = {}) {
     } catch (err) {
       console.error('[chat-bot] Lỗi xử lý tin nhắn:', err);
 
-      let fallbackReply =
-        'Ủa não tui tự dưng đứng hình rùi, mấy giây nữa tag lại giùm cái nha trời ơi! 🪐🥺';
+      let fallbackReply = 'Lag ngang rồi, tag lại coi bực ghê! 🎃💢';
 
       if (err?.code === 'RATE_LIMITED') {
-        fallbackReply =
-          'Gọi gì mà đông như trẩy hội làm tui chóng mặt quá nè, đứng chờ xíu đi rùi tui rep~ 🌸💢';
+        fallbackReply = 'Đừng ấn Speaki đông quá, chờ xíu coi! 🥺💢';
       } else if (err?.code === 'MISSING_API_KEY') {
-        fallbackReply = 'Chủ bot quên lắp pin `GEMINI_API_KEY` mà bắt tui làm việc là sao zậy trời! 🔋🥺';
+        fallbackReply = 'Quên gắn `GEMINI_API_KEY` rồi kìa! 🔋💢';
       }
 
       await message
