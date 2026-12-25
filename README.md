@@ -50,3 +50,33 @@ Khi cần ép quét ngay lập tức (bỏ qua thời gian chờ), thêm `?force
 ```bash
 npm run dev:auto
 ```
+
+## 5. Trò chuyện AI miễn phí khi tag `@Bot` (Gemini — phong cách hài hước)
+Tính năng này chạy song song theo mô hình **Hybrid** bằng worker Gateway riêng (`worker/chat-bot.js`), giữ nguyên `/codes`, `/codes-all` và `/api/cron` trên Vercel.
+
+### Bước 1: Bật Message Content Intent trên Discord
+1. Vào **Discord Developer Portal → Bot → Privileged Gateway Intents**.
+2. Bật **MESSAGE CONTENT INTENT** rồi nhấn **Save Changes**.
+
+### Bước 2: Lấy Gemini API Key miễn phí
+1. Truy cập `https://aistudio.google.com/apikey` và tạo API key miễn phí.
+2. Điền vào `.env` (hoặc biến môi trường trên VPS/host chạy worker):
+   - `DISCORD_BOT_TOKEN` (dùng chung token với bot hiện tại)
+   - `GEMINI_API_KEY`
+   - *(Tùy chọn)* `GEMINI_MODEL` (mặc định `gemini-3.5-flash-lite`), `GEMINI_FALLBACK_MODEL` (`gemini-3.5-flash`), `AI_ALLOWED_CHANNEL_IDS`, `AI_COOLDOWN_SEC` (`10`), `AI_DAILY_LIMIT` (`300`).
+
+### Bước 3: Chạy AI Chat Worker
+- Chạy cục bộ (đọc từ file `.env`):
+```bash
+npm run bot:chat
+```
+- Chạy trên VPS / Render / Koyeb / Fly.io (đọc từ Environment Variables của host, không cần file `.env`):
+```bash
+npm run start:chat
+```
+- Chạy kiểm thử logic AI & quota cục bộ (hoặc thêm `test:ai:live` để gọi thử Gemini thật):
+```bash
+npm run test:ai
+npm run test:ai:live
+```
+- Khi dùng trên Discord, chỉ cần tag `@Bot <đoạn chat cần phân tích>` (có thể reply một tin nhắn khác rồi tag `@Bot` để bot hiểu thêm ngữ cảnh), bot sẽ phân tích và trả lời hài hước trong 1–2 câu.
